@@ -6,6 +6,8 @@ import RepeatReporter from './tests/repeat-reporter';
 // Read from default ".env" file.
 dotenv.config({ path: path.resolve(new URL('.', import.meta.url).pathname, '.env'), quiet: true });
 
+const BASE_URL = 'http://localhost:3000';
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -30,7 +32,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: 'http://localhost:3000',
+    baseURL: BASE_URL,
 
     /* 
      * Collect trace when retrying the failed test on CI only.
@@ -50,7 +52,9 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:3000',
+    url: BASE_URL,
+    // .env의 NEXTAUTH_URL이 서비스 도메인이면 로그아웃 시 외부 주소로 이동하므로 테스트 서버 주소로 고정
+    env: { NEXTAUTH_URL: BASE_URL },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     ignoreHTTPSErrors: true,
