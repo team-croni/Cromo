@@ -1,4 +1,5 @@
 import { AIResult, AITaskOptions } from './types';
+import { SITE_URL } from '@constants/site';
 
 /**
  * OpenRouter를 호출하여 AI 응답을 가져옵니다.
@@ -30,7 +31,7 @@ export async function callOpenRouter(
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`,
-        "HTTP-Referer": "https://cromo.site", // 사이트 URL
+        "HTTP-Referer": SITE_URL, // 사이트 URL
         "X-Title": "Cromo", // 사이트 이름
       },
       body: JSON.stringify({

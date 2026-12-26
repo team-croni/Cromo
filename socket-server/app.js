@@ -2,6 +2,7 @@ import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import { info, warn, error, success } from "./utils/logger.js";
+import { parseAllowedOrigins } from "./utils/origins.js";
 
 import {
   getPrismaClient,
@@ -28,13 +29,20 @@ app.get(["/", "/health"], (req, res) => {
   });
 });
 
+// 웹 앱 도메인이 바뀌면 배포 환경의 ALLOWED_ORIGINS도 함께 변경해야 함
+const allowedOrigins =
+  process.env.NODE_ENV === "production"
+    ? parseAllowedOrigins(process.env.ALLOWED_ORIGINS)
+    : ["http://localhost:3000", "http://127.0.0.1:3000"];
+
+if (allowedOrigins.length === 0) {
+  logger.warn("ALLOWED_ORIGINS가 비어 있어 모든 브라우저 연결이 차단됩니다.");
+}
+
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
-    origin:
-      process.env.NODE_ENV === "production"
-        ? (process.env.ALLOWED_ORIGINS || "").split(",")
-        : ["http://localhost:3000", "http://127.0.0.1:3000"],
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
     credentials: true,
   },

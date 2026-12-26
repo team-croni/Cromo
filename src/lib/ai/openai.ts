@@ -1,5 +1,10 @@
 import { AIResult, AITaskOptions } from './types';
 
+// 로컬 개발에서만 LM Studio 기본 주소를 사용하고, 운영에서는 OPENAI_API_URL이 없으면 호출하지 않음
+const DEFAULT_API_URL = process.env.NODE_ENV === 'production'
+  ? undefined
+  : "http://127.0.0.1:1234/v1/chat/completions";
+
 /**
  * OpenAI API 호출을 위한 내부 함수
  */
@@ -10,12 +15,22 @@ async function fetchOpenAI(
   timeout: number,
   model: string | undefined
 ): Promise<AIResult> {
+  const apiUrl = process.env.OPENAI_API_URL || DEFAULT_API_URL;
+  if (!apiUrl) {
+    return {
+      success: false,
+      error: 'OpenAI 호환 서버 주소가 설정되지 않았습니다. 환경 변수(OPENAI_API_URL)를 확인해주세요.',
+      provider: 'openai',
+      model: model || 'unknown'
+    };
+  }
+
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     const openaiResponse = await fetch(
-      process.env.OPENAI_API_URL || "http://127.0.0.1:1234/v1/chat/completions",
+      apiUrl,
       {
         method: "POST",
         headers: {

@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import { prisma } from '@/lib/db/prisma';
 import { htmlToPlainText } from '@/utils/htmlToPlainText';
 import { getSessionUser } from '@/lib/server-utils';
+import { SITE_URL } from '@constants/site';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ id?: string, search?: string }> }): Promise<Metadata> {
   const { id, search } = await searchParams;
@@ -71,7 +72,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export default async function MemoPage({ searchParams }: { searchParams: Promise<{ id?: string, search?: string }> }) {
   const { id } = await searchParams;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://cromo.site";
+  const baseUrl = SITE_URL;
 
   const jsonLd: any[] = [];
 

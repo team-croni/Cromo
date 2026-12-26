@@ -1,4 +1,5 @@
 import { logger } from "../utils/logger";
+import { SITE_URL } from "../constants/site";
 
 /**
  * 임베딩 함수
@@ -23,7 +24,7 @@ async function generateOpenRouterEmbedding(text: string | string[]): Promise<any
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`,
-        "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL,
+        "HTTP-Referer": SITE_URL,
         "X-Title": "Cromo",
       },
       body: JSON.stringify({

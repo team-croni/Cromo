@@ -46,8 +46,8 @@ export async function POST(
       },
     });
 
-    // 공유 링크 생성
-    const shareUrl = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/shared/${token}`;
+    // 공유 링크 생성 (현재 접속 중인 도메인 기준이므로 도메인이 바뀌어도 그대로 동작)
+    const shareUrl = new URL(`/shared/${token}`, request.nextUrl.origin).toString();
 
     return NextResponse.json({
       shareUrl,

@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { baloo, pretendard } from "@public/fonts";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
+import { SITE_URL } from "@constants/site";
 
 
 export const viewport = {
@@ -16,12 +17,8 @@ export const viewport = {
   themeColor: '#26282b',
 };
 
-const baseUrl = process.env.NEXT_PUBLIC_APP_URL
-  ? (process.env.NEXT_PUBLIC_APP_URL.startsWith('http') ? process.env.NEXT_PUBLIC_APP_URL : `https://${process.env.NEXT_PUBLIC_APP_URL}`)
-  : "https://cromo.site";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(baseUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Cromo",
     template: "%s | Cromo",
@@ -40,7 +37,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "ko_KR",
-    url: "https://cromo.site",
+    url: SITE_URL,
     title: "Cromo",
     description: "AI와 함께하는 스마트한 메모 관리 - Cromo(크로모)",
     siteName: "Cromo",

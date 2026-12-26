@@ -1,12 +1,11 @@
 import { MetadataRoute } from 'next'
 import { prisma } from '@/lib/db/prisma'
+import { SITE_URL } from '@constants/site'
 
 // 빌드 시점 DB 연결 시도를 방지하고 요청 시점에 동적으로 사이트맵을 생성
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://cromo.site'
-
   // 정적 페이지 정의
   const staticPages = [
     '',
@@ -16,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/terms',
     '/cookies',
   ].map((route) => ({
-    url: `${baseUrl}${route}`,
+    url: `${SITE_URL}${route}`,
     lastModified: new Date(),
     changeFrequency: 'daily' as const,
     priority: route === '' ? 1 : 0.8,
@@ -38,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
 
     const sharedMemoRoutes = sharedMemos.map((memo) => ({
-      url: `${baseUrl}/shared/${memo.shareToken}`,
+      url: `${SITE_URL}/shared/${memo.shareToken}`,
       lastModified: memo.updatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.6,

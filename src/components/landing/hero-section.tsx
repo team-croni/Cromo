@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import { SITE_HOST } from "@constants/site";
 
 export function HeroSection() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -82,7 +83,7 @@ export function HeroSection() {
               </div>
               <div className="flex-1 flex items-center justify-center ml-2 mr-1 sm:mx-8 py-1 sm:py-2 px-3 bg-black/25 rounded-lg text-xs text-muted-foreground text-center font-mono">
                 <Search className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-2" />
-                <span>cromo.site</span>
+                <span>{SITE_HOST}</span>
               </div>
             </div>
 
