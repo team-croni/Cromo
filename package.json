@@ -80,7 +80,7 @@
     "express": "^5.2.1",
     "highlight.js": "^11.11.1",
     "html-to-text": "^9.0.5",
-    "inngest": "^3.49.1",
+    "inngest": "^3.54.2",
     "ldrs": "^1.1.9",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.562.0",
