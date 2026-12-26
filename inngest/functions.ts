@@ -1,6 +1,8 @@
 import { inngest } from "./client";
+import { runPendingBatches } from "./runPendingBatches";
 import { permanentlyDeleteOldSoftDeletedUsers } from "@/lib/db/user";
-import { logger } from "@/utils/logger";
+
+// Inngest의 cron은 기본이 UTC이므로 한국 시간으로 실행하려면 TZ를 지정해야 함
 
 // Purge deleted users function
 export const purgeUsers = inngest.createFunction(
@@ -8,7 +10,7 @@ export const purgeUsers = inngest.createFunction(
     id: "purge-deleted-users",
     name: "Purge Deleted Users",
   },
-  { cron: "0 0 * * *" }, // Run daily at midnight
+  { cron: "TZ=Asia/Seoul 0 0 * * *" }, // 매일 자정 (한국 시간)
   async ({ step }) => {
     const result = await permanentlyDeleteOldSoftDeletedUsers();
     // logger.scheduler(`Purge deleted users job completed. Result: ${JSON.stringify(result)}`);
@@ -30,6 +32,26 @@ export const purgeUsersEvent = inngest.createFunction(
   }
 );
 
+// 임베딩: 한 번 실행에 최대 200개 (10개씩 20번)
+const EMBEDDING_BATCHES = {
+  batchSize: 10,
+  maxBatches: 20,
+  processBatch: async (batchSize: number, attemptedBefore: Date) => {
+    const { default: embeddingService } = await import("@/services/embeddingService");
+    return embeddingService.processBatchEmbeddings(batchSize, attemptedBefore);
+  },
+};
+
+// 태그: 한 번 실행에 최대 200개 (메모마다 AI를 한 번씩 호출하므로 5개씩 40번)
+const TAG_BATCHES = {
+  batchSize: 5,
+  maxBatches: 40,
+  processBatch: async (batchSize: number, attemptedBefore: Date) => {
+    const { default: tagService } = await import("@/services/tagService");
+    return tagService.processPendingTags(batchSize, attemptedBefore);
+  },
+};
+
 // Process embeddings function - event triggered
 export const processEmbeddings = inngest.createFunction(
   {
@@ -37,24 +59,17 @@ export const processEmbeddings = inngest.createFunction(
     name: "Process Embedding Updates",
   },
   { event: "app/process.embedding-updates" }, // Trigger event for embedding updates
-  async ({ step }) => {
-    const result = await processPendingEmbeddingUpdates(5); // 배치 크기를 줄여 서버 부하 감소
-    // logger.scheduler(`Process embedding updates job completed. Processed: ${result.processed}, Success: ${result.success}`);
-    return result;
-  }
+  async ({ step }) => runPendingBatches(step, EMBEDDING_BATCHES)
 );
 
-// Process embeddings function - scheduled (매일 새벽 4시 1회 실행)
+// Process embeddings function - scheduled
 export const processEmbeddingsScheduled = inngest.createFunction(
   {
     id: "process-embedding-updates-scheduled",
     name: "Process Embedding Updates Scheduled",
   },
-  { cron: "0 4 * * *" }, // Daily at 4:00 AM
-  async ({ step }) => {
-    const result = await processPendingEmbeddingUpdates(2);
-    return result;
-  }
+  { cron: "TZ=Asia/Seoul 0 4 * * *" }, // 매일 새벽 4시 (한국 시간)
+  async ({ step }) => runPendingBatches(step, EMBEDDING_BATCHES)
 );
 
 // Process tags function
@@ -64,82 +79,15 @@ export const processTags = inngest.createFunction(
     name: "Process Tag Updates",
   },
   { event: "app/process.tag-updates" }, // Trigger event for tag updates
-  async ({ step }) => {
-    const result = await processPendingTagUpdates(5);
-    return result;
-  }
+  async ({ step }) => runPendingBatches(step, TAG_BATCHES)
 );
 
-// Process tags function - scheduled (매일 새벽 4시 30분 1회 실행)
+// Process tags function - scheduled
 export const processTagsScheduled = inngest.createFunction(
   {
     id: "process-tag-updates-scheduled",
     name: "Process Tag Updates Scheduled",
   },
-  { cron: "30 4 * * *" }, // Daily at 4:30 AM
-  async ({ step }) => {
-    const result = await processPendingTagUpdates(5);
-    return result;
-  }
+  { cron: "TZ=Asia/Seoul 30 4 * * *" }, // 매일 새벽 4시 30분 (한국 시간)
+  async ({ step }) => runPendingBatches(step, TAG_BATCHES)
 );
-
-/**
- * 임베딩 업데이트 대기 중인 메모 처리
- */
-async function processPendingEmbeddingUpdates(batchSize: number = 2) { // 기본 배치 크기를 줄임
-  try {
-    // embeddingService를 동적으로 불러와서 임베딩 업데이트 실행
-    const embeddingService = await import("@/services/embeddingService");
-
-    // embeddingService의 processBatchEmbeddings 메서드를 사용하여 배치 처리
-    const result = await embeddingService.default.processBatchEmbeddings(batchSize);
-
-    return { processed: result.totalCount, success: result.successCount };
-  } catch (error) {
-    logger.error("보류 중인 임베딩 업데이트 처리 실패:", error);
-    return { processed: 0, success: 0, error };
-  }
-}
-
-/**
- * 태그 업데이트 대기 중인 메모 처리
- */
-async function processPendingTagUpdates(batchSize: number = 5) { // 기본 배치 크기를 줄임
-  try {
-    const { prisma } = await import("@/lib/db/prisma");
-
-    // isTagsUpToDate가 false인 메모를 가져옴
-    const memosToProcess = await prisma.memo.findMany({
-      where: {
-        isDeleted: false,
-        isUserDeleted: false,
-        isTagsUpToDate: false,
-      },
-      take: batchSize,
-    });
-
-    if (memosToProcess.length === 0) {
-      return { processed: 0, success: 0 };
-    }
-
-    // tagService를 동적으로 불러와서 태그 업데이트 실행
-    const tagService = await import("@/services/tagService");
-    await tagService.default.assignTaggingToMemosBatch(memosToProcess);
-
-    // 처리된 메모들의 플래그 업데이트
-    await prisma.memo.updateMany({
-      where: {
-        id: { in: memosToProcess.map(m => m.id) }
-      },
-      data: {
-        isTagsUpToDate: true,
-        tagsUpdatedAt: new Date(),
-      },
-    });
-
-    return { processed: memosToProcess.length, success: memosToProcess.length };
-  } catch (error) {
-    logger.error("보류 중인 태그 업데이트 처리 실패:", error);
-    return { processed: 0, success: 0, error };
-  }
-}

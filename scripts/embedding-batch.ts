@@ -30,7 +30,11 @@ async function runMemoEmbedding(force: boolean = false) {
   try {
     const result = force
       ? await embeddingService.forceRegenerateEmbeddings()
-      : await embeddingService.processBatchEmbeddings(2);
+      : await embeddingService.processBatchEmbeddings(2).then(({ processed, success }) => ({
+          totalCount: processed,
+          successCount: success,
+          updatedCount: success,
+        }));
 
     console.log('✅ 메모 임베딩 처리 완료!');
     console.log(`   - 전체 메모: ${result.totalCount}개`);

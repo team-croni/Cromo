@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 
 // 메모 생성 함수
@@ -341,6 +342,23 @@ export async function getMemoByIdWithSharedAccess(id: string, userId?: string) {
     // 예상치 못한 오류
     throw new Error('Failed to fetch memo');
   }
+}
+
+/**
+ * 백그라운드 작업(태그·임베딩)용 메모 업데이트 함수
+ * - 메모를 조회한 뒤 사용자가 수정했다면 덮어쓰지 않고 false를 반환합니다.
+ * - updatedAt(사용자가 수정한 시각)을 유지해 메모 목록의 순서가 바뀌지 않게 합니다.
+ */
+export async function updateMemoInBackground(
+  memo: { id: string; updatedAt: Date },
+  data: Prisma.MemoUpdateManyMutationInput,
+  client: Prisma.TransactionClient = prisma,
+): Promise<boolean> {
+  const { count } = await client.memo.updateMany({
+    where: { id: memo.id, updatedAt: memo.updatedAt },
+    data: { ...data, updatedAt: memo.updatedAt },
+  });
+  return count > 0;
 }
 
 // 메모 업데이트 함수
